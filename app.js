@@ -138,5 +138,245 @@
         tmp.innerHTML = html;
         return tmp.textContent || '';
     }
+
+    function render() {
+        const { pinned, others, query } = getFilteredSorted();
+        const total = pinned.length + others.length;
+
+        if (total === 0 && !query) {
+            emptyState.style.display = '';
+            noResults.style.display = 'none';
+            pinnedSection.style.display = 'none';
+            othersSection.style.display = 'none';
+            return;
+        }
+
+        emptyState.style.display = 'none';
+
+        if (total === 0 && query) {
+            noResults.style.display = '';
+            pinnedSection.style.display = 'none';
+            othersSection.style.display = 'none';
+            return;
+        }
+
+        noResults.style.display = 'none';
+
+        if (pinned.length > 0) {
+            pinnedSection.style.display = '';
+            pinnedGrid.innerHTML = pinned.map(noteCardHTML).join('');
+            attachCardEvents(pinnedGrid);
+            othersLabel.style.display = others.length > 0 ? '' : 'none';
+        } else {
+            pinnedSection.style.display = 'none';
+            othersLabel.style.display = 'none';
+        }
+
+        othersSection.style.display = '';
+        notesGrid.innerHTML = others.map(noteCardHTML).join('');
+        attachCardEvents(notesGrid);
+
+        applyView();
+    }
+
+    function noteCardHTML(note) {
+        const preview = truncateHtml(note.content, 200);
+        const date = formatDate(note.updatedAt);
+        return `
+        <div class="note-card" data-id="${note.id}" data-color="${note.color}" draggable="true" style="animation-delay: ${Math.random() * 0.1}s">
+            <div class="note-card-header">
+                ${note.title ? <div class="note-card-title">${escapeHtml(note.title)}</div> : '<div class="note-card-title" style="opacity:0.4">Untitled</div>'}
+                <button class="note-card-pin ${note.pinned ? 'pinned' : ''}" data-action="pin" aria-label="${note.pinned ? 'Unpin' : 'Pin'}" title="${note.pinned ? 'Unpin' : 'Pin'}">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="${note.pinned ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"><path d="M15.477 3.636l4.887 4.887a1 1 0 0 1-.187 1.556l-4.244 2.544a1 1 0 0 0-.448.567l-1.09 3.636a1 1 0 0 1-1.659.452L9.8 14.342l-4.95 4.95a.5.5 0 0 1-.707-.707l4.95-4.95-2.936-2.936a1 1 0 0 1 .452-1.659l3.636-1.09a1 1 0 0 0 .567-.448l2.544-4.244a1 1 0 0 1 1.556-.187z"/></svg>
+                </button>
+            </div>
+            <div class="note-card-body">${preview}</div>
+            <div class="note-card-footer">
+                <span class="note-card-date">${date}</span>
+                <button class="note-card-delete" data-action="delete" aria-label="Delete" title="Delete">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                </button>
+            </div>
+        </div>`;
+    }'
+    function truncateHtml(html, maxLen) {
+        const tmp = document.createElement('div');
+        tmp.innerHTML = html || '';
+        const images = tmp.querySelectorAll('img');
+        images.forEach(img => {
+            img.style.maxHeight = '80px';
+            img.style.objectFit = 'cover';
+        });
+        const text = tmp.innerHTML;
+        if (text.length > maxLen) {
+            return text.substring(0, maxLen) + '...';
+        }
+        return text;
+}
+
+    function escapeHtml(str) {
+        const div = document.createElement('div');
+        div.textContent = str;
+        return div.innerHTML;
+    }
+
+    function formatDate(ts) {
+        const d = new Date(ts);
+        const now = new Date();
+        const diff = now - d;
+        if (diff < 60000) return 'Just now';
+        if (diff < 3600000) return ${Math.floor(diff / 60000)}m ago;
+        if (diff < 86400000) return ${Math.floor(diff / 3600000)}h ago;
+        if (d.getFullYear() === now.getFullYear()) {
+            return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+        }
+        return d.toLocaleDateStrinateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    }
+
+    function formatFullDate(ts) {
+        return new Date(ts).toLocaleDateString('en-US', {
+            month: 'long', day: 'numeric', year: 'numeric',
+            hour: 'numeric', minute: '2-digit'
+        });
+    }
+
+    function applyView() {
+        const isListView = currentView === 'list';
+        pinnedGrid.classList.toggle('list-view', isListView);
+        notesGrid.classList.toggle('list-view', isListView);
+        const gridIcon = viewToggle.querySelector('.view-grid-icon');
+        const listIcon = viewToggle.querySelector('.view-list-icon');
+        gridIcon.style.display = isListView ? 'none' : '';
+        listIcon.style.display = isListView ? '' : 'none';
+    }
+
+    function attachCardEvents(container) {
+        container.querySelectorAll('.note-card').forEach(card => {
+            card.addEventListener('click', (e) => {
+                const action = e.target.closest('[data-action]');
+                if (action) {
+                    e.stopPropagation();
+                    const id = card.dataset.id;
+                    if (action.dataset.action === 'pin') {
+                        const note = notes.find(n => n.id === id);
+                        if (note) {
+                            updateNote(id, { pinned: !note.pinned });
+                            render();
+                            showToast(note.pinned ? 'Note unpinned' : 'Note pinned');
+                        }
+                    } else if (action.dataset.action === 'delete') {
+                        deleteNote(id);
+                        render();
+                        showToast('Note deleted');
+                    }
+                    return;
+                }
+                openEditor(card.dataset.id);
+       
+
+            card.addEventListener('dragstart', (e) => {
+                draggedCard = card;
+                card.classList.add('dragging');
+                e.dataTransfer.effectAllowed = 'move';
+                e.dataTransfer.setData('text/plain', card.dataset.id);
+            });
+
+            card.addEventListener('dragend', () => {
+                card.classList.remove('dragging');
+                document.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+                draggedCard = null;
+            });
+
+            card.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                if (draggedCard && draggedCard !== card) {
+                    card.classList.add('drag-over');
+                }
+            });
+
+            card.addEventListener('dragleave', () => {
+                card.classList.remove('drag-over');
+            });
+
+            card.addEventListener('drop', (e) => {
+                e.preventDefault();
+                card.classList.remove('drag-over');
+                if (!draggedCard || draggedCaraggedCard === card) return;
+
+                const fromId = draggedCard.dataset.id;
+                const toId = card.dataset.id;
+                const fromIdx = notes.findIndex(n => n.id === fromId);
+                const toIdx = notes.findIndex(n => n.id === toId);
+
+                if (fromIdx !== -1 && toIdx !== -1) {
+                    const [moved] = notes.splice(fromIdx, 1);
+                    notes.splice(toIdx, 0, moved);
+                    notes.forEach((n, i) => n.order = i);
+                    saveNotes();
+                    render();
+                    showToast('Note reordered');
+                }
+            });
+            });
+        }
+
+    composerCollapsed.addEventListener('click', () => {
+        composer.classList.add('active');
+        composerTitle.focus();
+    });
+
+    composerClose.addEventListener('click', closeComposer);
+
+    composerSave.addEventListener('click', () => {
+        const title = composerTitle.value;
+        const content = composerBody.innerHTML;
+        if (!title.trim() && !stripHtml(content).trim() && !content.includes('<img')) {
+            showToast('Note is empty');
+            return;
+        }
+        createNote(title, content);
+        closeComposer();
+      render();
+        showToast('Note created');
+    });
+
+    function closeComposer() {
+        composer.classList.remove('active');
+        composerTitle.value = '';
+        composerBody.innerHTML = '';
+    }
+
+    document.querySelectorAll('.composer-toolbar .toolbar-btn[data-command]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            composerBody.focus();
+            document.execCommand(btn.dataset.command, false, null);
+        });
+    });
+
+    checklistBtn.addEventListener('click', () => {
+        composerBody.focus();
+        insertChecklist(composerBody);
+    });
+
+    imageBtn.addEventListener('click', () => imageInput.click());
+    imageInput.addEventListener('change', (e) => {
+        handleImageUpload(e.target.files[0], composerBody);
+        imageInput.value = '';
+    });
+
+    document.addEventListener('click', (e) => {
+        if (composer.classList.contains('active') && !composer.contains(e.target)) {
+            const title = composerTitle.value;
+            const content = composerBody.innerHTML;
+            if (title.trim() || stripHtml(content).trim() || content.includes('<img')) {
+                createNote(title, content);
+                render();
+                showToast('Note created');
+            }
+            closeComposer();
+        }
+    });
+    }
 }
 )
