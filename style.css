@@ -166,3 +166,7 @@ body {
 }
 
 .view-toggle:hover { border-color: var(--accent); color: var(--ink); }
+.main-content {
+    max-width: 1200px; margin: 0 auto;
+    padding: 24px 32px 80px;
+}
