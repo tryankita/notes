@@ -377,6 +377,43 @@
             closeComposer();
         }
     });
+    function closeComposer() {
+        composer.classList.remove('active');
+        composerTitle.value = '';
+        composerBody.innerHTML = '';
     }
-}
+
+    document.querySelectorAll('.composer-toolbar .toolbar-btn[data-command]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            composerBody.focus();
+            document.execCommand(btn.dataset.command, false, null);
+        });
+    });
+
+    checklistBtn.addEventListener('click', () => {
+        composerBody.focus();
+        insertChecklist(composerBody);
+    });
+
+    imageBtn.addEventListener('click', () => imageInput.click());
+    imageInput.addEventListener('change', (e) => {
+        handleImageUpload(e.target.files[0], composerBody);
+        imageInput.value = '';
+    });
+
+    document.addEventListener('click', (e) => {
+        if (composer.classList.contains('active') && !composer.contains(e.target)) {
+            const title = composerTitle.value;
+            const content = composerBody.innerHTML;
+            if (title.trim() || stripHtml(content).trim() || content.includes('<img')) {
+                createNote(title, content);
+                render();
+                showToast('Note created');
+            }
+            closeComposer();
+        }
+    });
+
+    }
 )
