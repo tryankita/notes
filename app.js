@@ -185,7 +185,7 @@
         return `
         <div class="note-card" data-id="${note.id}" data-color="${note.color}" draggable="true" style="animation-delay: ${Math.random() * 0.1}s">
             <div class="note-card-header">
-                ${note.title ? <div class="note-card-title">${escapeHtml(note.title)}</div> : '<div class="note-card-title" style="opacity:0.4">Untitled</div>'}
+                ${note.title ? `<div class="note-card-title">${escapeHtml(note.title)}</div>` : '<div class="note-card-title" style="opacity:0.4">Untitled</div>'}
                 <button class="note-card-pin ${note.pinned ? 'pinned' : ''}" data-action="pin" aria-label="${note.pinned ? 'Unpin' : 'Pin'}" title="${note.pinned ? 'Unpin' : 'Pin'}">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="${note.pinned ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"><path d="M15.477 3.636l4.887 4.887a1 1 0 0 1-.187 1.556l-4.244 2.544a1 1 0 0 0-.448.567l-1.09 3.636a1 1 0 0 1-1.659.452L9.8 14.342l-4.95 4.95a.5.5 0 0 1-.707-.707l4.95-4.95-2.936-2.936a1 1 0 0 1 .452-1.659l3.636-1.09a1 1 0 0 0 .567-.448l2.544-4.244a1 1 0 0 1 1.556-.187z"/></svg>
                 </button>
@@ -198,7 +198,7 @@
                 </button>
             </div>
         </div>`;
-    }'
+    }
     function truncateHtml(html, maxLen) {
         const tmp = document.createElement('div');
         tmp.innerHTML = html || '';
@@ -225,8 +225,8 @@
         const now = new Date();
         const diff = now - d;
         if (diff < 60000) return 'Just now';
-        if (diff < 3600000) return ${Math.floor(diff / 60000)}m ago;
-        if (diff < 86400000) return ${Math.floor(diff / 3600000)}h ago;
+        if (diff < 3600000) return `${Math.floor(diff / 60000)}m ago`;
+        if (diff < 86400000) return `${Math.floor(diff / 3600000)}h ago`;
         if (d.getFullYear() === now.getFullYear()) {
             return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
         }
@@ -272,6 +272,7 @@
                     return;
                 }
                 openEditor(card.dataset.id);
+            });
        
 
             card.addEventListener('dragstart', (e) => {
@@ -317,8 +318,8 @@
                     showToast('Note reordered');
                 }
             });
-            });
-        }
+        });
+    }
 
     composerCollapsed.addEventListener('click', () => {
         composer.classList.add('active');
@@ -415,5 +416,183 @@
         }
     });
 
+    function openEditor(id) {
+        const note = notes.find(n => n.id === id);
+        if (!note) return;
+        editingNoteId = id;
+        editorTitle.value = note.title || '';
+        editorBody.innerHTML = note.content || '';
+        editorTimestamp.textContent = formatFullDate(note.updatedAt);
+
+        toggle('pinned', note.pinned);
+
+        editorModal.querySelectorAll('.color-dot').forEach(dot => {
+            dot.classList.toggle('active', dot.dataset.color === note.color);
+        });
+
+        setModalColor(note.color);
+
+        editorOverlay.classList.add('open');
+        document.body.style.overflow = 'hidden';
+
+        if (window.innerWidth <= 768) {
+            setFullscreen(true);
+        } else {
+            setFullscreen(false);
+        }
+
+        bindChecklistEvents(editorBody);
     }
-)
+
+    function closeEditor() {
+        editorOverlay.classList.remove('open');
+        editorOverlay.classList.remove('fullscreen');
+        document.body.style.overflow = '';
+        editingNoteId = null;
+    }
+
+    function setFullscreen(on) {
+        editorOverlay.classList.toggle('fullscreen', on);
+        const expandIcon = editorFullscreen.querySelector('.fs-expand-icon');
+        const collapseIcon = editorFullscreen.querySelector('.fs-collapse-icon');
+        expandIcon.style.display = on ? 'none' : '';
+        collapseIcon.style.display = on ? '' : 'none';
+    
+    }
+
+    editorFullscreen.addEventListener('click', () => {
+        const isFullscreen = editorOverlay.classList.contains('fullscreen');
+        setFullscreen(!isFullscreen);
+    });
+
+    editorClose.addEventListener('click', () => {
+        saveEditorChanges();
+        closeEditor();
+    });
+
+    editorSave.addEventListener('click', () => {
+        saveEditorChanges();
+        closeEditor();
+    });
+
+    editorDelete.addEventListener('click', () => {
+        if (editingNoteId) {
+            deleteNote(editingNoteId);
+            closeEditor();
+            render();
+            showToast('Note deleted');
+        }
+    });
+
+    editorPin.addEventListener('click', () => {
+        if (!editingNoteId) return;
+        const note = notes.find(n => n.id === editingNoteId);
+        if (note) {
+            note.pinned = !note.pinned;
+            editorPin.classList.toggle('pinned', note.pinned);
+            saveNotes();
+            showToast(note.pinned ? 'Note pinned' : 'Note unpinned');
+        }
+    });
+
+    editorModal.querySelectorAll('.color-dot').forEach(dot => {
+        dot.addEventListener('click', () => {
+            editorModal.querySelectorAll('.color-dot').forEach(d => d.classList.remove('active'));
+            dot.classList.add('active');
+            const color = dot.dataset.color;
+            setModalColor(color);
+            if (editingNoteId) {
+                updateNote(editingNoteId, { color });
+            }
+        });
+    });
+
+    function setModalColor(color) {
+        const colorMap = {
+            default: 'var(--note-default)',
+            rose: 'var(--note-rose)',
+            sage: 'var(--note-sage)',
+            sky: 'var(--note-sky)',
+            lavender: 'var(--note-lavender)',
+            sand: 'var(--note-sand)'
+        };
+        editorModal.style.background = colorMap[color] || colorMap.default;
+    }
+
+    function saveEditorChanges() {
+        if (!editingNoteId) return;
+        const title = editorTitle.value;
+        const content = editorBody.innerHTML;
+        updateNote(editingNoteId, { title: title.trim(), content });
+        render();
+    }
+
+    editorModal.querySelectorAll('.modal-toolbar .toolbar-btn[data-command]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            editorBody.focus();
+            document.execCommand(btn.dataset.command, false, null);
+        });
+    });
+
+    editorModal.querySelector('.modal-checklist-btn').addEventListener('click', () => {
+        editorBody.focus();
+        insertChecklist(editorBody);
+    });
+
+    const modalImageBtn = editorModal.querySelector('.modal-image-btn');
+    const modalImageInput = editorModal.querySelector('.modal-image-input');
+    modalImageBtn.addEventListener('click', () => modalImageInput.click());
+    modalImageInput.addEventListener('change', (e) => {
+        handleImageUpload(e.target.files[0], editorBody);
+        modalImageInput.value = '';
+    });
+
+    editorOverlay.addEventListener('click', (e) => {
+        if (e.target === editorOverlay) {
+            saveEditorChanges();
+            closeEditor();
+        }
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && editorOverlay.classList.contains('open')) {
+            saveEditorChanges();
+            closeEditor();
+        }
+    });
+
+    function insertChecklist(target) {
+        const item = document.createElement('div');
+        item.className = 'checklist-item';
+        item.innerHTML = '<input type="checkbox"><span contenteditable="true">New item</span>';
+        target.appendChild(item);
+
+        const span = item.querySelector('span');
+        const range = document.createRange();
+        range.selectNodeContents(span);
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+
+        bindChecklistEvents(target);
+    }
+
+    function bindChecklistEvents(container) {
+        container.querySelectorAll('.checklist-item input[type="checkbox"]').forEach(cb => {
+            cb.onchange = () => {
+                cb.closest('.checklist-item').classList.toggle('checked', cb.checked);
+            };
+        });
+
+        container.querySelectorAll('.checklist-item span').forEach(span => {
+            span.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    insertChecklist(container);
+                }
+            });
+        });
+    }
+
+})();
