@@ -40,6 +40,73 @@
     const emptyState = $('#emptyState');
     const noResults = $('#noResults');
 
+    const supabaseUrl = '';
+    const supabaseKey = '';
+    const supabase = window.supabase.createClient(supabaseUrl, supabaseKey);
+    let session = null;
+    
+    const authForm = $('#authForm');
+    const authEmail = $('#authEmail');
+    const authPassword = $('#authPassword');
+    const signupBtn = $('#signupBtn');
+    const userProfile = $('#userProfile');
+    const userEmailDisplay = $('#userEmail');
+    const logoutBtn = $('#logoutBtn');
+
+    async function checkUser(loadOnStart = false) {
+        const { data } = await supabase.auth.getSession();
+        session = data.session;
+        if (session) {
+            authForm.style.display = 'none';
+            userProfile.style.display = 'flex'; 
+            userEmailDisplay.textContent = session.user.email;
+            if(loadOnStart) loadNotes(); 
+        } else {
+            authForm.style.display = 'block';
+            userProfile.style.display = 'none';
+            notes = [];
+            render();
+        }
+    }
+
+    signupBtn.addEventListener('click', async () => {
+        const { error } = await supabase.auth.signUp({
+            email: authEmail.value,
+            password: authPassword.value,
+        });
+        if (error) alert(error.message);
+        else alert('Account created! Depending on Settings, please check your email.');
+    });
+
+    authForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const { error } = await supabase.auth.signInWithPassword({
+            email: authEmail.value,
+            password: authPassword.value,
+        });
+        if (error) alert(error.message);
+        else checkUser(true);
+    });
+
+    logoutBtn.addEventListener('click', async () => {
+        await supabase.auth.signOut();
+        checkUser();
+    });
+
+    checkUser(true);
+
+    supabase.channel('public:notes')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'notes' }, payload => {
+            if (payload.eventType === 'INSERT') {
+                if (!notes.find(n => n.id === payload.new.id)) notes.unshift(payload.new);
+            } else if (payload.eventType === 'UPDATE') {
+                const idx = notes.findIndex(n => n.id === payload.new.id);
+                if (idx !== -1) notes[idx] = payload.new;
+            } else if (payload.eventType === 'DELETE') {
+                notes = notes.filter(n => n.id !== payload.old.id);
+            }
+            render();
+        }).subscribe();
     const editorOverlay = $('#editorOverlay');
     const editorModal = $('#editorModal');
     const editorTitle = $('#editorTitle');
@@ -685,7 +752,7 @@
 
     mobileFab.addEventListener('click', (e) => {
         e.stopPropagation();
-        composer.clast.add('active');
+        composer.classList.add('active');
         composerTitle.focus();
         window.scrollTo({ top: 0, behavior: 'smooth' });
     });

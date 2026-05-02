@@ -14,20 +14,6 @@
 
     <div class="grain-overlay" aria-hidden="true"></div>
 
-    <div id="authContainer" class="auth-modal">
-      <form id="authForm">
-        <h2>Login / Sign Up</h2>
-        <input type="email" id="authEmail" placeholder="Email">
-        <input type="password" id="authPassword" placeholder="Password">
-        <button type="submit">Login</button>
-        <button type="button" id="toggleSignup">Sign Up</button>
-      </form>
-      <div id="userProfile" style="display:none">
-        <span id="userEmail"></span>
-        <button id="logoutBtn">Logout</button>
-      </div>
-    </div>
-
     <header class="app-header" id="appHeader">
         <div class="header-left">
             <h1 class="app-title">
@@ -238,6 +224,7 @@
 
     <div class="toast-container" id="toastContainer"></div>
 
-    <script></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="app.js"></script>
 </body>
 </html>
