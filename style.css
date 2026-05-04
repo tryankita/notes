@@ -1,17 +1,17 @@
 :root {
-    --bg:
-    --bg-warm:
-    --paper:
-    --paper-hover:
-    --ink:
-    --ink-light:
-    --ink-faint:
-    --ink-ghost:
-    --accent:
-    --accent-hover:
-    --accent-soft:
-    --border:
-    --border-light:
+    --bg: #f7f2eb;
+    --bg-warm: #efe5d7;
+    --paper: #fffaf3;
+    --paper-hover: #fdf4ea;
+    --ink: #3b2d24;
+    --ink-light: #6f5d50;
+    --ink-faint: #9a8a7b;
+    --ink-ghost: #c3b5a5;
+    --accent: #b8815c;
+    --accent-hover: #9f6847;
+    --accent-soft: rgba(184, 129, 92, 0.12);
+    --border: #d8c8b8;
+    --border-light: #e9ddd0;
     --shadow-sm: 0 1px 3px rgba(60,45,30,0.06);
     --shadow-md: 0 4px 12px rgba(60,45,30,0.08);
     --shadow-lg: 0 8px 30px rgba(60,45,30,0.12);
@@ -23,12 +23,12 @@
     --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
     --font-hand: 'Caveat', cursive;
 
-    --note-default:
-    --note-rose:
-    --note-sage:
-    --note-sky:
-    --note-lavender:
-    --note-sand:
+    --note-default: #f5efe7;
+    --note-rose: #f5e1dc;
+    --note-sage: #dce5dc;
+    --note-sky: #d8e4ee;
+    --note-lavender: #e3ddef;
+    --note-sand: #ece3d0;
 }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -201,7 +201,7 @@ body {
     padding: 6px 20px; background: var(--accent);
     border: none; border-radius: var(--radius-sm);
     font-family: var(--font-sans); font-size: 0.82rem;
-    color:
+    color: #fff;
     transition: all var(--transition);
 }
 
@@ -269,7 +269,7 @@ body {
     color: var(--ink); line-height: 1.35;
     flex: 1; margin-right: 8px;
     display: -webkit-box; -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical; overflow: hidden;
+    -webkit-box-orient: vertical; line-clamp: 2; overflow: hidden;
 }
 
 .note-card-pin {
@@ -311,11 +311,11 @@ body {
     background: none; border: none; cursor: pointer;
     color: var(--ink-ghost); padding: 4px;
     border-radius: 4px; opacity: 0;
-    text-replace:ansition: all var(--transition);
+    transition: all var(--transition);
 }
 
 .note-card:hover .note-card-delete { opacity: 1; }
-.note-card-delete:hover { color:
+.note-card-delete:hover { color: var(--ink); }
 
 .empty-state, .no-results {
     text-align: center; padding: 60px 20px;

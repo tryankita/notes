@@ -120,52 +120,7 @@
     const toastContainer = $('#toastContainer');
     const mobileFab = $('#mobileFab');
 
-    function loadNotes() {
-        try {
-            const raw = localStorage.getItem(STORAGE_KEY);
-            notes = raw ? JSON.parse(raw) : [];
-        } catch {
-            notes = [];
-        }
-    }
-
-    function saveNotes() {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(notes));
-    }
-
-    function generateId() {
-        return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-    }
-
-    function createNote(title, content, color = 'default') {
-        const now = Date.now();
-        const note = {
-            id: generateId(),
-            title: title.trim(),
-            content: content,
-            color: color,
-            pinned: false,
-            order: notes.length,
-            createdAt: now,
-            updatedAt: now
-        };
-        notes.unshift(note);
-        saveNotes();
-        return note;
-    }
-
-    function updateNote(id, updates) {
-        const idx = notes.findIndex(n => n.id === id);
-        if (idx === -1) return null;
-        notes[idx] = { ...notes[idx], ...updates, updatedAt: Date.now() };
-        saveNotes();
-        return notes[idx];
-    }
-
-    function deleteNote(id) {
-        notes = notes.filter(n => n.id !== id);
-        saveNotes();
-    }
+    
 
     function getFilteredSorted() {
         const query = searchInput.value.trim().toLowerCase();
