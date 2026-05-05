@@ -12,6 +12,27 @@
 </head>
 <body>
 
+    <!-- Auth Modal -->
+    <div id="authOverlay" class="auth-overlay">
+        <div class="auth-modal">
+            <h2 class="auth-title" id="authTitle">Login to Notes</h2>
+            <p class="auth-subtitle" id="authSubtitle">Welcome back! Please enter your details.</p>
+            <form id="authForm" class="auth-form">
+                <input type="email" id="authEmail" class="auth-input" placeholder="Email" required />
+                <input type="password" id="authPassword" class="auth-input" placeholder="Password" required />
+                <button type="submit" id="authSubmitBtn" class="auth-btn Primary-btn">Login</button>
+            </form>
+            <div class="auth-buttons" style="display:flex; flex-direction:column; margin-top: 12px;">
+                <div style="text-align: center; font-size: 0.85rem; color: var(--ink-faint); margin-bottom: 8px;">
+                    <span id="authToggleText">Don't have an account?</span>
+                    <a href="#" id="authToggleLink" style="color: var(--accent); font-weight: 500; text-decoration: none; margin-left: 4px;">Sign Up</a>
+                </div>
+                <div class="auth-divider"><span>or</span></div>
+                <button type="button" id="guestBtn" class="guest-btn">Continue as Guest</button>
+            </div>
+        </div>
+    </div>
+
     <div class="grain-overlay" aria-hidden="true"></div>
 
     <header class="app-header" id="appHeader">
@@ -143,20 +164,6 @@
     </main>
 
     <div class="modal-overlay" id="editorOverlay">
-            <div class="auth-modal">
-            <h2 class="auth-title"><span class="title-icon">✦</span> Log in to Notes</h2>
-            <p class="auth-subtitle">Save your thoughts securely in the cloud.</p>
-            <form id="authForm" class="auth-form">
-                <input type="email" id="authEmail" class="auth-input" placeholder="Email address" required>
-                <input type="password" id="authPassword" class="auth-input" placeholder="Password" required>
-                <div class="auth-buttons">
-                    <button type="submit" class="save-btn" style="flex: 1;" id="loginBtn">Log In</button>
-                    <button type="button" class="composer-close-btn" style="flex: 1;" id="signupBtn">Sign Up</button>
-                </div>
-            </form>
-            <div class="auth-divider"><span>or</span></div>
-            <button type="button" class="guest-btn" id="guestBtn">Continue as Guest (Local Only)</button>
-        </div>
         <div class="modal" id="editorModal">
             <div class="modal-header">
                 <input type="text" class="modal-title" id="editorTitle" placeholder="Title">
@@ -225,6 +232,8 @@
 
     <div class="toast-container" id="toastContainer"></div>
 
+    <!-- Supabase JS -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="app.js?v=2"></script>
 </body>
 </html>

@@ -40,107 +40,163 @@
     const emptyState = $('#emptyState');
     const noResults = $('#noResults');
 
-    const supabaseUrl = '';
-    const supabaseKey = '';
-    const isLocalMode = !window.supabase?.createClient || !supabaseUrl || !supabaseKey;
-
-    const createLocalSupabaseClient = () => ({
-        auth: {
-            getSession: async () => ({ data: { session } }),
-            signUp: async () => ({ error: null }),
-            signInWithPassword: async () => ({ error: null }),
-            signOut: async () => ({ error: null })
-        },
-        channel: () => ({
-            on() { return this; },
-            subscribe() { return this; }
-        }),
-        from: () => ({
-            select: () => ({ order: async () => ({ data: notes, error: null }) }),
-            insert: async () => ({ error: null }),
-            update: () => ({ eq: async () => ({ error: null }) }),
-            delete: () => ({ eq: async () => ({ error: null }) })
-        })
-    });
-
-    const supabase = isLocalMode ? createLocalSupabaseClient() : window.supabase.createClient(supabaseUrl, supabaseKey);
-    let session = isLocalMode ? { user: { id: 'local', email: 'Local Notes' } } : null;
+    const supabaseUrl = 'https://otyaweurwotighotqbsr.supabase.co';
+    const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im90eWF3ZXVyd290aWdob3RxYnNyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc5MTI0MTAsImV4cCI6MjA5MzQ4ODQxMH0.wJy8_p3edByzQhqaiSXxIwzYI8Ke2oK8425laz9my4Q';
+    const supabase = window.supabase ? window.supabase.createClient(supabaseUrl, supabaseKey) : null;
     
+    let session = null;
+    let isGuest = getCookie('guestMode') === 'true';
+
+    const authOverlay = $('#authOverlay');
     const authForm = $('#authForm');
-    const authEmail = $('#authEmail');
-    const authPassword = $('#authPassword');
-    const signupBtn = $('#signupBtn');
-    const userProfile = $('#userProfile');
-    const userEmailDisplay = $('#userEmail');
+    const authTitle = $('#authTitle');
+    const authSubtitle = $('#authSubtitle');
+    const authSubmitBtn = $('#authSubmitBtn');
+    const authToggleText = $('#authToggleText');
+    const authToggleLink = $('#authToggleLink');
+    const guestBtn = $('#guestBtn');
     const logoutBtn = $('#logoutBtn');
 
-    async function checkUser(loadOnStart = false) {
-        if (isLocalMode) {
-            if (authForm) authForm.style.display = 'none';
-            if (userProfile) userProfile.style.display = 'none';
-            if (loadOnStart) loadNotes();
-            return;
-        }
+    let isSignUpMode = false;
 
-        const { data } = await supabase.auth.getSession();
-        session = data.session;
-        if (session) {
-            if (authForm) authForm.style.display = 'none';
-            if (userProfile) userProfile.style.display = 'flex'; 
-            if (userEmailDisplay) userEmailDisplay.textContent = session.user.email;
-            if(loadOnStart) loadNotes(); 
-        } else {
-            if (authForm) authForm.style.display = 'block';
-            if (userProfile) userProfile.style.display = 'none';
-            notes = [];
-            render();
-        }
-    }
-
-    if (signupBtn && authEmail && authPassword) {
-        signupBtn.addEventListener('click', async () => {
-            const { error } = await supabase.auth.signUp({
-                email: authEmail.value,
-                password: authPassword.value,
-            });
-            if (error) alert(error.message);
-            else alert('Account created! Depending on Settings, please check your email.');
+    if (authToggleLink) {
+        authToggleLink.addEventListener('click', (e) => {
+            e.preventDefault();
+            isSignUpMode = !isSignUpMode;
+            if (isSignUpMode) {
+                authTitle.textContent = 'Create an Account';
+                authSubtitle.textContent = 'Start syncing your notes today.';
+                authSubmitBtn.textContent = 'Sign Up';
+                authToggleText.textContent = 'Already have an account?';
+                authToggleLink.textContent = 'Login';
+            } else {
+                authTitle.textContent = 'Login to Notes';
+                authSubtitle.textContent = 'Welcome back! Please enter your details.';
+                authSubmitBtn.textContent = 'Login';
+                authToggleText.textContent = "Don't have an account?";
+                authToggleLink.textContent = 'Sign Up';
+            }
         });
     }
 
-    if (authForm && authEmail && authPassword) {
+    function generateId() {
+        return Date.now().toString(36) + Math.random().toString(36).substr(2, 9);
+    }
+
+    function setCookie(name, value, days) {
+        let expires = "";
+        if (days) {
+            const date = new Date();
+            date.setTime(date.getTime() + (days * 24 * 60 * 60 * 1000));
+            expires = "; expires=" + date.toUTCString();
+        }
+        document.cookie = name + "=" + (value || "") + expires + "; path=/";
+    }
+
+    function getCookie(name) {
+        const nameEQ = name + "=";
+        const ca = document.cookie.split(';');
+        for(let i = 0; i < ca.length; i++) {
+            let c = ca[i];
+            while (c.charAt(0) === ' ') c = c.substring(1, c.length);
+            if (c.indexOf(nameEQ) === 0) return c.substring(nameEQ.length, c.length);
+        }
+        return null;
+    }
+
+    async function checkUser() {
+        if (isGuest) {
+            if (authOverlay) authOverlay.classList.remove('open');
+            if (logoutBtn) logoutBtn.style.display = 'flex';
+            loadNotes();
+            return;
+        }
+
+        if (supabase) {
+            const { data } = await supabase.auth.getSession();
+            session = data.session;
+            
+            if (session) {
+                if (authOverlay) authOverlay.classList.remove('open');
+                if (logoutBtn) logoutBtn.style.display = 'flex';
+                loadNotes();
+            } else {
+                if (authOverlay) authOverlay.classList.add('open');
+                if (logoutBtn) logoutBtn.style.display = 'none';
+            }
+        }
+    }
+
+    if (guestBtn) {
+        guestBtn.addEventListener('click', () => {
+            isGuest = true;
+            setCookie('guestMode', 'true', 365);
+            checkUser();
+            showToast('Continuing as Guest');
+        });
+    }
+
+    if (authForm) {
         authForm.addEventListener('submit', async (e) => {
             e.preventDefault();
-            const { error } = await supabase.auth.signInWithPassword({
-                email: authEmail.value,
-                password: authPassword.value,
-            });
-            if (error) alert(error.message);
-            else checkUser(true);
+            const email = $('#authEmail').value;
+            const password = $('#authPassword').value;
+
+            if (isSignUpMode) {
+                if (!email || !email.includes('@')) return showToast('Please enter a valid email');
+                if (!password || password.length < 6) return showToast('Password must be at least 6 characters');
+                
+                const { error } = await supabase.auth.signUp({ email, password });
+                if (error) {
+                    showToast(error.message);
+                } else {
+                    showToast('Account created! Depending on your Supabase settings you might be automatically logged in.');
+                    // Switch back to login mode intuitively just in case email verification is required
+                    authToggleLink.click();
+                }
+            } else {
+                const { error } = await supabase.auth.signInWithPassword({ email, password });
+                if (error) {
+                    showToast(error.message);
+                } else {
+                    isGuest = false;
+                    setCookie('guestMode', 'false', -1);
+                    checkUser();
+                }
+            }
         });
     }
 
     if (logoutBtn) {
         logoutBtn.addEventListener('click', async () => {
-            await supabase.auth.signOut();
+            if (!isGuest && supabase) {
+                await supabase.auth.signOut();
+            }
+            isGuest = false;
+            setCookie('guestMode', 'false', -1);
+            notes = [];
+            render();
             checkUser();
+            showToast('Logged out');
         });
     }
 
-    checkUser(true);
+    checkUser();
 
-    supabase.channel('public:notes')
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'notes' }, payload => {
-            if (payload.eventType === 'INSERT') {
-                if (!notes.find(n => n.id === payload.new.id)) notes.unshift(payload.new);
-            } else if (payload.eventType === 'UPDATE') {
-                const idx = notes.findIndex(n => n.id === payload.new.id);
-                if (idx !== -1) notes[idx] = payload.new;
-            } else if (payload.eventType === 'DELETE') {
-                notes = notes.filter(n => n.id !== payload.old.id);
-            }
-            render();
-        }).subscribe();
+    if (supabase) {
+        supabase.channel('public:notes')
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'notes' }, payload => {
+                if (payload.eventType === 'INSERT') {
+                    if (!notes.find(n => n.id === payload.new.id)) notes.unshift(payload.new);
+                } else if (payload.eventType === 'UPDATE') {
+                    const idx = notes.findIndex(n => n.id === payload.new.id);
+                    if (idx !== -1) notes[idx] = payload.new;
+                } else if (payload.eventType === 'DELETE') {
+                    notes = notes.filter(n => n.id !== payload.old.id);
+                }
+                render();
+            }).subscribe();
+    }
     const editorOverlay = $('#editorOverlay');
     const editorModal = $('#editorModal');
     const editorTitle = $('#editorTitle');
@@ -155,7 +211,7 @@
     const mobileFab = $('#mobileFab');
 
     async function loadNotes() {
-        if (isLocalMode) {
+        if (isGuest) {
             try {
                 const raw = localStorage.getItem(STORAGE_KEY);
                 notes = raw ? JSON.parse(raw) : [];
@@ -179,13 +235,13 @@
     }
 
     function saveNotes() {
-        if (isLocalMode) {
+        if (isGuest) {
             localStorage.setItem(STORAGE_KEY, JSON.stringify(notes));
         }
     }
 
     async function createNote(title, content, color = 'default') {
-        if (!session) { alert('Please login first'); return null; }
+        if (!isGuest && !session) { alert('Please login first'); return null; }
         
         const now = Date.now();
         const note = {
@@ -197,20 +253,22 @@
             order: notes.length,
             createdAt: now,
             updatedAt: now,
-            user_id: session.user.id 
+            user_id: !isGuest && session ? session.user.id : 'local'
         };
         
         notes.unshift(note);
         render(); 
         
-        if (!isLocalMode) {
+        if (!isGuest) {
             await supabase.from('notes').insert([note]);
+        } else {
+            saveNotes();
         }
         return note;
     }
 
     async function updateNote(id, updates) {
-        if (!session) return null;
+        if (!isGuest && !session) return null;
         
         const idx = notes.findIndex(n => n.id === id);
         if (idx === -1) return null;
@@ -218,20 +276,24 @@
         notes[idx] = { ...notes[idx], ...updates, updatedAt: Date.now() };
         render(); 
         
-        if (!isLocalMode) {
+        if (!isGuest) {
             await supabase.from('notes').update({ ...updates, updatedAt: Date.now() }).eq('id', id);
+        } else {
+            saveNotes();
         }
         return notes[idx];
     }
 
     async function deleteNote(id) {
-        if (!session) return;
+        if (!isGuest && !session) return;
         
         notes = notes.filter(n => n.id !== id);
         render(); 
         
-        if (!isLocalMode) {
+        if (!isGuest) {
             await supabase.from('notes').delete().eq('id', id);
+        } else {
+            saveNotes();
         }
     }
 
@@ -337,17 +399,29 @@
     function truncateHtml(html, maxLen) {
         const tmp = document.createElement('div');
         tmp.innerHTML = html || '';
+        
+        let imgHtml = '';
         const images = tmp.querySelectorAll('img');
-        images.forEach(img => {
-            img.style.maxHeight = '80px';
+        if (images.length > 0) {
+            const img = images[0];
+            img.style.maxHeight = '140px';
+            img.style.width = '100%';
             img.style.objectFit = 'cover';
-        });
-        const text = tmp.innerHTML;
-        if (text.length > maxLen) {
-            return text.substring(0, maxLen) + '...';
+            img.style.borderRadius = '4px';
+            img.style.marginBottom = '8px';
+            imgHtml = img.outerHTML;
         }
-        return text;
-}
+
+        tmp.querySelectorAll('img').forEach(img => img.remove());
+        
+        let text = tmp.textContent.trim();
+        if (text.length > maxLen) {
+            text = text.substring(0, maxLen) + '...';
+        }
+        
+        // Escape the plain text to prevent script injection but keep HTML formatting clean for preview
+        return imgHtml + (text ? `<div>${escapeHtml(text)}</div>` : '');
+    }
 
     function escapeHtml(str) {
         const div = document.createElement('div');
@@ -559,7 +633,7 @@
         editorBody.innerHTML = note.content || '';
         editorTimestamp.textContent = formatFullDate(note.updatedAt);
 
-        toggle('pinned', note.pinned);
+        editorPin.classList.toggle('pinned', note.pinned);
 
         editorModal.querySelectorAll('.color-dot').forEach(dot => {
             dot.classList.toggle('active', dot.dataset.color === note.color);
