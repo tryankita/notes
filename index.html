@@ -34,6 +34,7 @@
             </div>
         </div>
         <div class="header-right">
+            <button class="composer-close-btn" id="logoutBtn" style="display:none;">Log Out</button>
             <div class="sort-container">
                 <button class="sort-btn" id="sortBtn" aria-label="Sort notes">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -142,6 +143,20 @@
     </main>
 
     <div class="modal-overlay" id="editorOverlay">
+            <div class="auth-modal">
+            <h2 class="auth-title"><span class="title-icon">✦</span> Log in to Notes</h2>
+            <p class="auth-subtitle">Save your thoughts securely in the cloud.</p>
+            <form id="authForm" class="auth-form">
+                <input type="email" id="authEmail" class="auth-input" placeholder="Email address" required>
+                <input type="password" id="authPassword" class="auth-input" placeholder="Password" required>
+                <div class="auth-buttons">
+                    <button type="submit" class="save-btn" style="flex: 1;" id="loginBtn">Log In</button>
+                    <button type="button" class="composer-close-btn" style="flex: 1;" id="signupBtn">Sign Up</button>
+                </div>
+            </form>
+            <div class="auth-divider"><span>or</span></div>
+            <button type="button" class="guest-btn" id="guestBtn">Continue as Guest (Local Only)</button>
+        </div>
         <div class="modal" id="editorModal">
             <div class="modal-header">
                 <input type="text" class="modal-title" id="editorTitle" placeholder="Title">

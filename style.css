@@ -352,10 +352,68 @@ body {
 }
 
 .view-toggle:hover { border-color: var(--accent); color: var(--ink); }
+/* ========== MAIN CONTENT ========== */
 .main-content {
     max-width: 1200px; margin: 0 auto;
     padding: 24px 32px 80px;
 }
+
+/* ========== COMPOSER ========== */
+.composer-wrapper {
+    max-width: 600px; margin: 0 auto 40px;
+}
+
+.composer {
+    background: var(--paper);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+    transition: box-shadow var(--transition);
+    overflow: hidden;
+}
+
+.composer:hover { box-shadow: var(--shadow-md); }
+
+.composer-collapsed {
+    padding: 14px 20px; cursor: text;
+}
+
+.composer-placeholder {
+    display: flex; align-items: center; gap: 10px;
+    color: var(--ink-faint); font-size: 0.95rem;
+    font-family: var(--font-sans);
+}
+
+.composer-expanded { display: none; }
+.composer.active .composer-collapsed { display: none; }
+.composer.active .composer-expanded { display: block; }
+
+.composer-title {
+    width: 100%; padding: 16px 20px 4px;
+    border: none; outline: none; background: none;
+    font-family: var(--font-serif); font-size: 1.15rem;
+    font-weight: 500; color: var(--ink);
+}
+
+.composer-title::placeholder { color: var(--ink-ghost); }
+
+.composer-body {
+    padding: 8px 20px 16px; min-height: 80px; max-height: 300px;
+    overflow-y: auto; outline: none;
+    font-family: var(--font-sans); font-size: 0.9rem;
+    line-height: 1.7; color: var(--ink);
+}
+
+.composer-body:empty::before {
+    content: attr(data-placeholder);
+    color: var(--ink-ghost); pointer-events: none;
+}
+
+.composer-toolbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 12px; border-top: 1px solid var(--border-light);
+}
+
 .toolbar-left { display: flex; align-items: center; gap: 2px; }
 .toolbar-right { display: flex; align-items: center; gap: 8px; }
 
