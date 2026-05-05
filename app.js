@@ -120,7 +120,65 @@
     const toastContainer = $('#toastContainer');
     const mobileFab = $('#mobileFab');
 
-    
+    async function loadNotes() {
+        if (!session) return;
+        const { data, error } = await supabase
+            .from('notes')
+            .select('*')
+            .order('updatedAt', { ascending: false });
+        
+        if (!error && data) {
+            notes = data;
+            render();
+        }
+    }
+
+    function saveNotes() {}
+
+    async function createNote(title, content, color = 'default') {
+        if (!session) { alert('Please login first'); return null; }
+        
+        const now = Date.now();
+        const note = {
+            id: generateId(),
+            title: title.trim(),
+            content: content,
+            color: color,
+            pinned: false,
+            order: notes.length,
+            createdAt: now,
+            updatedAt: now,
+            user_id: session.user.id 
+        };
+        
+        notes.unshift(note);
+        render(); 
+        
+        await supabase.from('notes').insert([note]);
+        return note;
+    }
+
+    async function updateNote(id, updates) {
+        if (!session) return null;
+        
+        const idx = notes.findIndex(n => n.id === id);
+        if (idx === -1) return null;
+        
+        notes[idx] = { ...notes[idx], ...updates, updatedAt: Date.now() };
+        render(); 
+        
+        await supabase.from('notes').update({ ...updates, updatedAt: Date.now() }).eq('id', id);
+        return notes[idx];
+    }
+
+    async function deleteNote(id) {
+        if (!session) return;
+        
+        notes = notes.filter(n => n.id !== id);
+        render(); 
+        
+        await supabase.from('notes').delete().eq('id', id);
+    }
 
     function getFilteredSorted() {
         const query = searchInput.value.trim().toLowerCase();
