@@ -42,8 +42,29 @@
 
     const supabaseUrl = '';
     const supabaseKey = '';
-    const supabase = window.supabase.createClient(supabaseUrl, supabaseKey);
-    let session = null;
+    const isLocalMode = !window.supabase?.createClient || !supabaseUrl || !supabaseKey;
+
+    const createLocalSupabaseClient = () => ({
+        auth: {
+            getSession: async () => ({ data: { session } }),
+            signUp: async () => ({ error: null }),
+            signInWithPassword: async () => ({ error: null }),
+            signOut: async () => ({ error: null })
+        },
+        channel: () => ({
+            on() { return this; },
+            subscribe() { return this; }
+        }),
+        from: () => ({
+            select: () => ({ order: async () => ({ data: notes, error: null }) }),
+            insert: async () => ({ error: null }),
+            update: () => ({ eq: async () => ({ error: null }) }),
+            delete: () => ({ eq: async () => ({ error: null }) })
+        })
+    });
+
+    const supabase = isLocalMode ? createLocalSupabaseClient() : window.supabase.createClient(supabaseUrl, supabaseKey);
+    let session = isLocalMode ? { user: { id: 'local', email: 'Local Notes' } } : null;
     
     const authForm = $('#authForm');
     const authEmail = $('#authEmail');
@@ -54,44 +75,57 @@
     const logoutBtn = $('#logoutBtn');
 
     async function checkUser(loadOnStart = false) {
+        if (isLocalMode) {
+            if (authForm) authForm.style.display = 'none';
+            if (userProfile) userProfile.style.display = 'none';
+            if (loadOnStart) loadNotes();
+            return;
+        }
+
         const { data } = await supabase.auth.getSession();
         session = data.session;
         if (session) {
-            authForm.style.display = 'none';
-            userProfile.style.display = 'flex'; 
-            userEmailDisplay.textContent = session.user.email;
+            if (authForm) authForm.style.display = 'none';
+            if (userProfile) userProfile.style.display = 'flex'; 
+            if (userEmailDisplay) userEmailDisplay.textContent = session.user.email;
             if(loadOnStart) loadNotes(); 
         } else {
-            authForm.style.display = 'block';
-            userProfile.style.display = 'none';
+            if (authForm) authForm.style.display = 'block';
+            if (userProfile) userProfile.style.display = 'none';
             notes = [];
             render();
         }
     }
 
-    signupBtn.addEventListener('click', async () => {
-        const { error } = await supabase.auth.signUp({
-            email: authEmail.value,
-            password: authPassword.value,
+    if (signupBtn && authEmail && authPassword) {
+        signupBtn.addEventListener('click', async () => {
+            const { error } = await supabase.auth.signUp({
+                email: authEmail.value,
+                password: authPassword.value,
+            });
+            if (error) alert(error.message);
+            else alert('Account created! Depending on Settings, please check your email.');
         });
-        if (error) alert(error.message);
-        else alert('Account created! Depending on Settings, please check your email.');
-    });
+    }
 
-    authForm.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const { error } = await supabase.auth.signInWithPassword({
-            email: authEmail.value,
-            password: authPassword.value,
+    if (authForm && authEmail && authPassword) {
+        authForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const { error } = await supabase.auth.signInWithPassword({
+                email: authEmail.value,
+                password: authPassword.value,
+            });
+            if (error) alert(error.message);
+            else checkUser(true);
         });
-        if (error) alert(error.message);
-        else checkUser(true);
-    });
+    }
 
-    logoutBtn.addEventListener('click', async () => {
-        await supabase.auth.signOut();
-        checkUser();
-    });
+    if (logoutBtn) {
+        logoutBtn.addEventListener('click', async () => {
+            await supabase.auth.signOut();
+            checkUser();
+        });
+    }
 
     checkUser(true);
 
@@ -121,6 +155,17 @@
     const mobileFab = $('#mobileFab');
 
     async function loadNotes() {
+        if (isLocalMode) {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                notes = raw ? JSON.parse(raw) : [];
+            } catch {
+                notes = [];
+            }
+            render();
+            return;
+        }
+
         if (!session) return;
         const { data, error } = await supabase
             .from('notes')
@@ -133,7 +178,11 @@
         }
     }
 
-    function saveNotes() {}
+    function saveNotes() {
+        if (isLocalMode) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(notes));
+        }
+    }
 
     async function createNote(title, content, color = 'default') {
         if (!session) { alert('Please login first'); return null; }
@@ -154,7 +203,9 @@
         notes.unshift(note);
         render(); 
         
-        await supabase.from('notes').insert([note]);
+        if (!isLocalMode) {
+            await supabase.from('notes').insert([note]);
+        }
         return note;
     }
 
@@ -167,7 +218,9 @@
         notes[idx] = { ...notes[idx], ...updates, updatedAt: Date.now() };
         render(); 
         
-        await supabase.from('notes').update({ ...updates, updatedAt: Date.now() }).eq('id', id);
+        if (!isLocalMode) {
+            await supabase.from('notes').update({ ...updates, updatedAt: Date.now() }).eq('id', id);
+        }
         return notes[idx];
     }
 
@@ -177,7 +230,9 @@
         notes = notes.filter(n => n.id !== id);
         render(); 
         
-        await supabase.from('notes').delete().eq('id', id);
+        if (!isLocalMode) {
+            await supabase.from('notes').delete().eq('id', id);
+        }
     }
 
     function getFilteredSorted() {
